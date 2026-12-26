@@ -1,0 +1,38 @@
+name: Build Python Host APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.29.3'
+          cache: true
+      - name: Generate Android platform
+        run: flutter create --platforms=android .
+      - name: Remove tests
+        run: rm -rf test
+      - name: Install dependencies
+        run: flutter pub get
+      - name: Configure embedded Python
+        run: python3 tool/patch_android.py
+      - name: Build APK
+        run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-host-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
